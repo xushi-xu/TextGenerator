@@ -1,11 +1,12 @@
 // components/order/OrderProgress.tsx
 // 订单状态可视化进度条 - 纯 Server Component
 // ----------------------------------------------------
-// 4 步进度条：下单 → 付款 → 发货 → 签收
-// 已取消订单单独显示一个「已取消」chip，不显示步骤
+// 5 步进度条：下单 → 付款 → 发货 → 签收 → 打款
+// 取消 / 售后中 / 已退款 三类订单单独显示状态 chip，不走步骤条
 // ----------------------------------------------------
 
-import { Check, X } from 'lucide-react';
+import { Check, X, RotateCcw, Wallet, type LucideProps } from 'lucide-react';
+import type { ComponentType } from 'react';
 import type { OrderStatus } from '@/types';
 
 interface OrderProgressProps {
@@ -22,6 +23,7 @@ const STEPS: Step[] = [
   { key: 'paid', label: '已付款' },
   { key: 'shipped', label: '已发货' },
   { key: 'delivered', label: '已签收' },
+  { key: 'settled', label: '已打款' },
 ];
 
 // 当前状态在步骤数组中的索引（用来判断哪些已完成）
@@ -30,20 +32,52 @@ const STATUS_INDEX: Record<OrderStatus, number> = {
   paid: 1,
   shipped: 2,
   delivered: 3,
+  settled: 4,
   cancelled: -1, // 单独处理
+  refunding: -1, // 单独处理
+  refunded: -1, // 单独处理
+};
+
+// 非步骤条状态：单独的 chip 视觉
+const CHIP_STATUS: Partial<
+  Record<
+    OrderStatus,
+    { icon: ComponentType<LucideProps>; tone: string; title: string; sub: string }
+  >
+> = {
+  cancelled: {
+    icon: X,
+    tone: 'bg-gray-200 text-gray-500',
+    title: '订单已取消',
+    sub: '如需重新下单请回到购物车',
+  },
+  refunding: {
+    icon: RotateCcw,
+    tone: 'bg-amber-100 text-amber-600',
+    title: '售后处理中',
+    sub: '退款申请已提交，正在等待商家处理',
+  },
+  refunded: {
+    icon: Wallet,
+    tone: 'bg-rose-100 text-rose-600',
+    title: '退款已完成',
+    sub: '款项将原路退回，请留意账户到账',
+  },
 };
 
 const OrderProgress = ({ status }: OrderProgressProps) => {
-  // 取消状态：单独的视觉
-  if (status === 'cancelled') {
+  // 取消 / 售后中 / 已退款：单独的 chip 视觉
+  const chip = CHIP_STATUS[status];
+  if (chip) {
+    const ChipIcon = chip.icon;
     return (
       <div className="bg-white rounded-2xl p-4 flex items-center gap-3">
-        <div className="w-10 h-10 rounded-full bg-gray-200 text-gray-500 flex items-center justify-center">
-          <X size={20} strokeWidth={2.5} />
+        <div className={`w-10 h-10 rounded-full flex items-center justify-center ${chip.tone}`}>
+          <ChipIcon size={20} strokeWidth={2.5} />
         </div>
         <div>
-          <div className="text-sm font-bold text-gray-700">订单已取消</div>
-          <div className="text-xs text-gray-400">如需重新下单请回到购物车</div>
+          <div className="text-sm font-bold text-gray-700">{chip.title}</div>
+          <div className="text-xs text-gray-400">{chip.sub}</div>
         </div>
       </div>
     );

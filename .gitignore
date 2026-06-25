@@ -37,3 +37,6 @@ next-env.d.ts
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+
+# claude code local config
+/.claude/

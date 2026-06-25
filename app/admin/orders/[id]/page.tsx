@@ -14,6 +14,9 @@ const STATUS_LABEL: Record<OrderStatus, string> = {
   paid: '待发货',
   shipped: '待收货',
   delivered: '已签收',
+  settled: '已打款',
+  refunding: '售后中',
+  refunded: '已退款',
   cancelled: '已取消',
 };
 
@@ -22,6 +25,9 @@ const STATUS_COLOR: Record<OrderStatus, string> = {
   paid: 'text-blue-500 bg-blue-50',
   shipped: 'text-violet-500 bg-violet-50',
   delivered: 'text-green-500 bg-green-50',
+  settled: 'text-teal-600 bg-teal-50',
+  refunding: 'text-amber-600 bg-amber-50',
+  refunded: 'text-rose-500 bg-rose-50',
   cancelled: 'text-slate-500 bg-slate-100',
 };
 
@@ -140,6 +146,56 @@ export default async function AdminOrderDetailPage({
               </div>
             </dl>
           </section>
+
+          {/* 售后工单 */}
+          {order.refund && (
+            <section className="bg-white rounded-xl p-5 border border-amber-200">
+              <h3 className="text-sm font-bold text-amber-700 mb-3">售后工单</h3>
+              <dl className="space-y-2 text-sm">
+                <div className="flex justify-between">
+                  <dt className="text-slate-500">处理状态</dt>
+                  <dd className="text-slate-900">
+                    {order.refund.status === 'pending' && '待处理'}
+                    {order.refund.status === 'approved' && '已同意退款'}
+                    {order.refund.status === 'rejected' && '已驳回'}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-slate-500 mb-1">退款原因</dt>
+                  <dd className="text-slate-900">{order.refund.reason}</dd>
+                </div>
+                {order.refund.rejectReason && (
+                  <div>
+                    <dt className="text-slate-500 mb-1">驳回理由</dt>
+                    <dd className="text-rose-600">{order.refund.rejectReason}</dd>
+                  </div>
+                )}
+              </dl>
+            </section>
+          )}
+
+          {/* 结算打款 */}
+          {order.settlement && (
+            <section className="bg-white rounded-xl p-5 border border-teal-200">
+              <h3 className="text-sm font-bold text-teal-700 mb-3">结算打款</h3>
+              <dl className="space-y-2 text-sm">
+                <div className="flex justify-between">
+                  <dt className="text-slate-500">货款金额</dt>
+                  <dd className="text-slate-900">¥{order.settlement.grossAmount.toFixed(2)}</dd>
+                </div>
+                <div className="flex justify-between">
+                  <dt className="text-slate-500">
+                    手续费（{(order.settlement.feeRate * 100).toFixed(0)}%）
+                  </dt>
+                  <dd className="text-slate-900">-¥{order.settlement.fee.toFixed(2)}</dd>
+                </div>
+                <div className="flex justify-between font-bold text-teal-700 pt-1 border-t border-slate-100">
+                  <dt>商家实收</dt>
+                  <dd>¥{order.settlement.netAmount.toFixed(2)}</dd>
+                </div>
+              </dl>
+            </section>
+          )}
 
           {/* 状态变更 */}
           <section className="bg-white rounded-xl p-5 border border-slate-200">

@@ -99,13 +99,51 @@ export interface OrderItem {
   quantity: number;
 }
 
-/** 订单状态机的所有合法状态 */
+/** 订单状态机的所有合法状态
+ *  全流程闭环：浏览 → 加购 → 付款 → 发货 → 售后 → 打款
+ *  happy path: pending → paid → shipped → delivered → settled
+ *  售后分支:   paid/shipped/delivered → refunding → refunded
+ */
 export type OrderStatus =
   | 'pending'   // 待支付
   | 'paid'      // 已支付待发货
   | 'shipped'   // 已发货待收货
-  | 'delivered' // 已签收（终止态）
+  | 'delivered' // 已签收（进入售后期）
+  | 'settled'   // 已结算打款（终止态，平台已向商家打款）
+  | 'refunding' // 售后中（退款申请待商家处理）
+  | 'refunded'  // 已退款（终止态）
   | 'cancelled'; // 已取消（终止态）
+
+/** 退款 / 售后处理状态 */
+export type RefundStatus = 'pending' | 'approved' | 'rejected';
+
+/** 售后 / 退款工单（挂在 Order 上） */
+export interface OrderRefund {
+  /** 买家填写的退款原因 */
+  reason: string;
+  /** 工单处理状态：待处理 / 已同意 / 已驳回 */
+  status: RefundStatus;
+  /** 申请退款前的订单状态 —— 驳回时用于回滚 */
+  prevStatus: OrderStatus;
+  requestedAt: string;
+  resolvedAt?: string;
+  /** 商家驳回理由 */
+  rejectReason?: string;
+}
+
+/** 结算 / 打款记录（挂在 Order 上）
+ *  平台从买家货款中扣除手续费后，把净额打款给商家 */
+export interface OrderSettlement {
+  /** 订单总额（货款） */
+  grossAmount: number;
+  /** 平台手续费率，例如 0.06 = 6% */
+  feeRate: number;
+  /** 手续费金额 */
+  fee: number;
+  /** 实际打款给商家的净额 */
+  netAmount: number;
+  settledAt: string;
+}
 
 /** 订单 */
 export interface Order {
@@ -117,6 +155,10 @@ export interface Order {
   shippingAddress: ShippingAddress;
   status: OrderStatus;
   createdAt: string;
+  /** 售后工单（申请过售后才有） */
+  refund?: OrderRefund;
+  /** 结算打款记录（打款后才有） */
+  settlement?: OrderSettlement;
 }
 
 /** 创建订单的入参（Server Action 签名） */

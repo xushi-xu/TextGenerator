@@ -17,6 +17,9 @@ const TABS: { key: OrderStatus | 'all'; label: string }[] = [
   { key: 'paid', label: '待发货' },
   { key: 'shipped', label: '待收货' },
   { key: 'delivered', label: '已签收' },
+  { key: 'refunding', label: '售后中' },
+  { key: 'settled', label: '已打款' },
+  { key: 'refunded', label: '已退款' },
   { key: 'cancelled', label: '已取消' },
 ];
 
@@ -25,6 +28,9 @@ const STATUS_COLOR: Record<OrderStatus, string> = {
   paid: 'text-blue-500 bg-blue-50',
   shipped: 'text-violet-500 bg-violet-50',
   delivered: 'text-green-500 bg-green-50',
+  settled: 'text-teal-600 bg-teal-50',
+  refunding: 'text-amber-600 bg-amber-50',
+  refunded: 'text-rose-500 bg-rose-50',
   cancelled: 'text-slate-500 bg-slate-100',
 };
 
@@ -33,10 +39,22 @@ const STATUS_LABEL: Record<OrderStatus, string> = {
   paid: '待发货',
   shipped: '待收货',
   delivered: '已签收',
+  settled: '已打款',
+  refunding: '售后中',
+  refunded: '已退款',
   cancelled: '已取消',
 };
 
-const VALID = new Set<OrderStatus>(['pending', 'paid', 'shipped', 'delivered', 'cancelled']);
+const VALID = new Set<OrderStatus>([
+  'pending',
+  'paid',
+  'shipped',
+  'delivered',
+  'settled',
+  'refunding',
+  'refunded',
+  'cancelled',
+]);
 
 export default async function AdminOrdersPage({ searchParams }: OrdersPageProps) {
   const statusParam = searchParams.status as OrderStatus | undefined;

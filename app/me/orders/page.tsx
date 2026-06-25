@@ -31,6 +31,9 @@ const TABS: TabConfig[] = [
   { key: 'paid', label: '待发货' },
   { key: 'shipped', label: '待收货' },
   { key: 'delivered', label: '已签收' },
+  { key: 'refunding', label: '售后中' },
+  { key: 'settled', label: '已打款' },
+  { key: 'refunded', label: '已退款' },
   { key: 'cancelled', label: '已取消' },
 ];
 
@@ -39,6 +42,9 @@ const VALID_STATUSES: ReadonlySet<OrderStatus> = new Set([
   'paid',
   'shipped',
   'delivered',
+  'settled',
+  'refunding',
+  'refunded',
   'cancelled',
 ]);
 

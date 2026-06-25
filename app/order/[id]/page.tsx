@@ -17,6 +17,8 @@ import {
   Package,
   Truck,
   XCircle,
+  RotateCcw,
+  Wallet,
   type LucideProps,
 } from 'lucide-react';
 import type { ComponentType } from 'react';
@@ -59,9 +61,27 @@ const STATUS_HEADERS: Record<OrderStatus, StatusHeader> = {
   },
   delivered: {
     label: '交易完成',
-    sub: '感谢您的购买，期待再次光临',
+    sub: '已签收，售后期内可申请售后',
     icon: CheckCircle2,
     gradient: 'from-emerald-500 via-green-500 to-teal-500',
+  },
+  settled: {
+    label: '订单已结算',
+    sub: '货款已结算打款给商家，交易闭环完成',
+    icon: Wallet,
+    gradient: 'from-teal-500 via-emerald-500 to-green-600',
+  },
+  refunding: {
+    label: '售后处理中',
+    sub: '退款申请已提交，正在等待商家审核',
+    icon: RotateCcw,
+    gradient: 'from-amber-500 via-orange-500 to-yellow-500',
+  },
+  refunded: {
+    label: '退款已完成',
+    sub: '款项将原路退回，请留意账户到账',
+    icon: Wallet,
+    gradient: 'from-rose-500 via-pink-500 to-red-500',
   },
   cancelled: {
     label: '订单已取消',
@@ -76,6 +96,9 @@ const STATUS_LABELS: Record<OrderStatus, string> = {
   paid: '待发货',
   shipped: '待收货',
   delivered: '已签收',
+  settled: '已打款',
+  refunding: '售后中',
+  refunded: '已退款',
   cancelled: '已取消',
 };
 
@@ -131,6 +154,47 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
             </span>
           </div>
         </section>
+
+        {/* 售后工单（申请过售后才显示） */}
+        {order.refund && (
+          <section className="bg-amber-50 border border-amber-100 rounded-2xl p-4 space-y-1.5">
+            <div className="flex items-center justify-between">
+              <div className="text-sm font-bold text-amber-700">售后 / 退款</div>
+              <span className="text-xs font-semibold text-amber-600">
+                {order.refund.status === 'pending' && '处理中'}
+                {order.refund.status === 'approved' && '已同意退款'}
+                {order.refund.status === 'rejected' && '已驳回'}
+              </span>
+            </div>
+            <div className="text-sm text-gray-700">
+              退款原因：{order.refund.reason}
+            </div>
+            {order.refund.status === 'rejected' && order.refund.rejectReason && (
+              <div className="text-sm text-rose-600">
+                驳回理由：{order.refund.rejectReason}
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* 结算打款（已结算才显示） */}
+        {order.settlement && (
+          <section className="bg-teal-50 border border-teal-100 rounded-2xl p-4 space-y-1">
+            <div className="text-sm font-bold text-teal-700 mb-1">结算打款</div>
+            <div className="flex items-center justify-between text-sm text-gray-700">
+              <span>货款金额</span>
+              <span>¥{order.settlement.grossAmount.toFixed(2)}</span>
+            </div>
+            <div className="flex items-center justify-between text-sm text-gray-700">
+              <span>平台手续费（{(order.settlement.feeRate * 100).toFixed(0)}%）</span>
+              <span>-¥{order.settlement.fee.toFixed(2)}</span>
+            </div>
+            <div className="flex items-center justify-between text-sm font-bold text-teal-700 pt-1 border-t border-teal-100">
+              <span>商家实收</span>
+              <span>¥{order.settlement.netAmount.toFixed(2)}</span>
+            </div>
+          </section>
+        )}
 
         {/* 收货地址 */}
         <section className="bg-white rounded-2xl p-4 space-y-1.5">

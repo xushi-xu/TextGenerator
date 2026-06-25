@@ -116,17 +116,23 @@ async function createVercelKVStore(): Promise<KVStore> {
 
 // === 单例 + 自动选择 ===
 // 注意：用 Promise 缓存初始化，避免重复加载
-let _kvPromise: Promise<KVStore> | null = null;
+//
+// 内存实现挂在 globalThis 上：Next.js dev 模式下不同 bundle（Server Action /
+// 页面 RSC / Route Handler）会各自实例化模块，普通的模块级单例无法跨 bundle 共享，
+// 导致「下单后读不到订单」。挂到 globalThis 后整个进程共用同一个 Map。
+const globalForKV = globalThis as typeof globalThis & {
+  _kvPromise?: Promise<KVStore>;
+};
 
 export function getKV(): Promise<KVStore> {
-  if (!_kvPromise) {
+  if (!globalForKV._kvPromise) {
     if (process.env.KV_REST_API_URL && process.env.KV_REST_API_TOKEN) {
       console.log('[kv] 使用 Vercel KV');
-      _kvPromise = createVercelKVStore();
+      globalForKV._kvPromise = createVercelKVStore();
     } else {
       console.log('[kv] 使用内存 fallback（数据重启后丢失）');
-      _kvPromise = Promise.resolve(new InMemoryStore());
+      globalForKV._kvPromise = Promise.resolve(new InMemoryStore());
     }
   }
-  return _kvPromise;
+  return globalForKV._kvPromise;
 }

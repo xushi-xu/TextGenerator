@@ -22,6 +22,9 @@ const STATUS_CONFIG: Record<
   paid: { label: '待发货', color: 'text-blue-500', bg: 'bg-blue-50' },
   shipped: { label: '待收货', color: 'text-violet-500', bg: 'bg-violet-50' },
   delivered: { label: '已签收', color: 'text-green-500', bg: 'bg-green-50' },
+  settled: { label: '已打款', color: 'text-teal-600', bg: 'bg-teal-50' },
+  refunding: { label: '售后中', color: 'text-amber-600', bg: 'bg-amber-50' },
+  refunded: { label: '已退款', color: 'text-rose-500', bg: 'bg-rose-50' },
   cancelled: { label: '已取消', color: 'text-gray-500', bg: 'bg-gray-100' },
 };
 

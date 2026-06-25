@@ -17,7 +17,14 @@
 import { revalidatePath } from 'next/cache';
 import { auth } from '@/auth';
 import { createTrade } from './alipay';
-import { getOrder, saveOrder, updateOrderStatus } from './orders';
+import {
+  getOrder,
+  requestRefund,
+  resolveRefund,
+  saveOrder,
+  settleOrder,
+  updateOrderStatus,
+} from './orders';
 import type {
   ActionResult,
   AlipayTrade,
@@ -180,6 +187,101 @@ export async function shipOrder(orderId: string) {
 /** 用户确认收货 */
 export async function confirmDelivery(orderId: string) {
   return transitionOrderStatus(orderId, 'delivered');
+}
+
+// ============================================================
+// 售后 / 退款 Action（买家发起）
+// ============================================================
+
+/**
+ * 买家申请售后 / 退款
+ * 仅 paid / shipped / delivered 状态可发起，需填写原因
+ */
+export async function requestRefundAction(
+  orderId: string,
+  reason: string
+): Promise<ActionResult<{ status: OrderStatus }>> {
+  if (!orderId) return { ok: false, error: '订单号缺失' };
+  if (!reason?.trim()) return { ok: false, error: '请填写退款原因' };
+
+  const authCheck = await requireUserId();
+  if (!authCheck.ok) return { ok: false, error: authCheck.error };
+
+  // 所有权校验
+  const order = await getOrder(orderId, authCheck.userId);
+  if (!order) return { ok: false, error: '订单不存在或无权操作' };
+
+  const result = await requestRefund(orderId, reason);
+  if (!result.ok || !result.order) {
+    return { ok: false, error: result.error ?? '申请失败' };
+  }
+
+  revalidatePath(`/order/${orderId}`);
+  revalidatePath('/me/orders');
+  revalidatePath('/admin/orders');
+  revalidatePath(`/admin/orders/${orderId}`);
+
+  return { ok: true, data: { status: result.order.status } };
+}
+
+// ============================================================
+// 售后审核 + 结算打款 Action（Admin 专属）
+// ============================================================
+
+/** 通用：失效订单相关的所有缓存页面 */
+function revalidateOrder(orderId: string) {
+  revalidatePath('/admin');
+  revalidatePath('/admin/orders');
+  revalidatePath(`/admin/orders/${orderId}`);
+  revalidatePath(`/order/${orderId}`);
+  revalidatePath('/me/orders');
+  revalidatePath('/me');
+}
+
+/** Admin：同意退款（refunding → refunded） */
+export async function adminApproveRefund(
+  orderId: string
+): Promise<ActionResult<{ status: OrderStatus }>> {
+  const adminCheck = await requireAdmin();
+  if (!adminCheck.ok) return { ok: false, error: adminCheck.error };
+
+  const result = await resolveRefund(orderId, true);
+  if (!result.ok || !result.order) {
+    return { ok: false, error: result.error ?? '操作失败' };
+  }
+  revalidateOrder(orderId);
+  return { ok: true, data: { status: result.order.status } };
+}
+
+/** Admin：驳回退款（refunding → 回滚到申请前状态） */
+export async function adminRejectRefund(
+  orderId: string,
+  rejectReason?: string
+): Promise<ActionResult<{ status: OrderStatus }>> {
+  const adminCheck = await requireAdmin();
+  if (!adminCheck.ok) return { ok: false, error: adminCheck.error };
+
+  const result = await resolveRefund(orderId, false, rejectReason);
+  if (!result.ok || !result.order) {
+    return { ok: false, error: result.error ?? '操作失败' };
+  }
+  revalidateOrder(orderId);
+  return { ok: true, data: { status: result.order.status } };
+}
+
+/** Admin：结算打款给商家（delivered → settled） */
+export async function adminSettleOrder(
+  orderId: string
+): Promise<ActionResult<{ status: OrderStatus }>> {
+  const adminCheck = await requireAdmin();
+  if (!adminCheck.ok) return { ok: false, error: adminCheck.error };
+
+  const result = await settleOrder(orderId);
+  if (!result.ok || !result.order) {
+    return { ok: false, error: result.error ?? '结算失败' };
+  }
+  revalidateOrder(orderId);
+  return { ok: true, data: { status: result.order.status } };
 }
 
 // ============================================================

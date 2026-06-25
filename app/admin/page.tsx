@@ -19,6 +19,9 @@ const STATUS_LABEL: Record<OrderStatus, string> = {
   paid: '待发货',
   shipped: '待收货',
   delivered: '已签收',
+  settled: '已打款',
+  refunding: '售后中',
+  refunded: '已退款',
   cancelled: '已取消',
 };
 
@@ -27,6 +30,9 @@ const STATUS_COLOR: Record<OrderStatus, string> = {
   paid: 'text-blue-500 bg-blue-50',
   shipped: 'text-violet-500 bg-violet-50',
   delivered: 'text-green-500 bg-green-50',
+  settled: 'text-teal-600 bg-teal-50',
+  refunding: 'text-amber-600 bg-amber-50',
+  refunded: 'text-rose-500 bg-rose-50',
   cancelled: 'text-slate-500 bg-slate-100',
 };
 
@@ -34,9 +40,12 @@ export default async function AdminDashboard() {
   const orders = await getAllOrdersForAdmin({ limit: 1000 });
 
   // === 计算各项指标 ===
-  const validOrders = orders.filter((o) => o.status !== 'cancelled');
+  const validOrders = orders.filter(
+    (o) => o.status !== 'cancelled' && o.status !== 'refunded'
+  );
+  // 已收款订单：付款后、未退款（含售后中、已结算）
   const paidOrders = orders.filter((o) =>
-    ['paid', 'shipped', 'delivered'].includes(o.status)
+    ['paid', 'shipped', 'delivered', 'refunding', 'settled'].includes(o.status)
   );
 
   const totalRevenue = paidOrders.reduce((s, o) => s + o.totalPrice, 0);

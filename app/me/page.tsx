@@ -15,6 +15,7 @@ import {
   CreditCard,
   Truck,
   PackageCheck,
+  RotateCcw,
   MessageCircle,
   Settings,
   HelpCircle,
@@ -38,7 +39,7 @@ interface OrderStatusItem {
   label: string;
   icon: ComponentType<LucideProps>;
   badge: number;
-  status: 'pending' | 'paid' | 'shipped' | 'delivered';
+  status: 'pending' | 'paid' | 'shipped' | 'delivered' | 'refunding';
 }
 
 interface MenuItem {
@@ -59,6 +60,7 @@ const ORDER_STATUS: OrderStatusItem[] = [
   { label: '待发货', icon: CreditCard, badge: 2, status: 'paid' },
   { label: '待收货', icon: Truck, badge: 0, status: 'shipped' },
   { label: '已签收', icon: PackageCheck, badge: 3, status: 'delivered' },
+  { label: '退款/售后', icon: RotateCcw, badge: 0, status: 'refunding' },
 ];
 
 const MENU_LIST: MenuItem[] = [
@@ -151,7 +153,7 @@ export default function MePage() {
               全部订单 <ChevronRight size={14} />
             </Link>
           </div>
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-5 gap-2">
             {ORDER_STATUS.map(({ label, icon: Icon, badge, status }) => (
               <Link
                 key={label}
